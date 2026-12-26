@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>TongshiQuiz</AssemblyName>
+    <RootNamespace>TongshiQuiz</RootNamespace>
+    <ApplicationIcon>..\assets\quiz.ico</ApplicationIcon>
+    <AssemblyTitle>通识随堂练</AssemblyTitle>
+    <Product>通识随堂练</Product>
+    <Company>通识随堂练</Company>
+    <Description>通识随堂练 Windows 桌面版</Description>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <Copyright>通识随堂练</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+  </ItemGroup>
+</Project>

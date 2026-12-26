@@ -1,0 +1,79 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'installer/**'
+      - 'assets/**'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path assets | Out-Null
+          $b64 = (Get-Content -Raw assets/quiz.ico.b64).Trim()
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) 'assets/quiz.ico'), [Convert]::FromBase64String($b64))
+          Get-Item assets/quiz.ico | Select-Object Name, Length
+
+      - name: Publish app
+        shell: pwsh
+        run: |
+          dotnet publish src/TongshiQuiz.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+          Get-ChildItem publish | Select-Object Name, Length
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+
+      - name: Normalize installer script encoding
+        shell: pwsh
+        run: |
+          $p = 'installer/installer.iss'
+          $text = Get-Content -Raw -Encoding UTF8 $p
+          [IO.File]::WriteAllText((Join-Path (Get-Location) $p), $text, (New-Object System.Text.UTF8Encoding($true)))
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "installer\installer.iss"
+          Get-ChildItem installer\output | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TongshiQuiz-Setup
+          path: installer/output/*.exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0
+          name: 通识随堂练 Windows 安装包 v1.2.0
+          body: |
+            通识随堂练 Windows 桌面版安装包（内嵌 WebView2，打开后自动进入线上题库）。
+          files: installer/output/*.exe
+          fail_on_unmatched_files: true
